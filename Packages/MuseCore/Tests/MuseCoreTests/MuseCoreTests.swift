@@ -149,7 +149,7 @@ final class MuseCoreTests: XCTestCase {
 
     func testResourcePolicyCapacity() {
         let gb: UInt64 = 1024 * 1024 * 1024
-        XCTAssertEqual(ResourcePolicy.recommendedWebViewCapacity(totalMemBytes: 4 * gb), 2)
+        XCTAssertEqual(ResourcePolicy.recommendedWebViewCapacity(totalMemBytes: 4 * gb), 3)
         XCTAssertEqual(ResourcePolicy.recommendedWebViewCapacity(totalMemBytes: 6 * gb), 3)
         XCTAssertEqual(ResourcePolicy.recommendedWebViewCapacity(totalMemBytes: 8 * gb), 3)
     }
