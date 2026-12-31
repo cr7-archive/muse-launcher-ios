@@ -12,6 +12,9 @@ final class LauncherViewModel: ObservableObject {
     private static let keyKeepAwake = "muse_keep_awake"
     private static let keyAutoApprove = "muse_auto_approve_level"
     private static let keyTaskBoardEnabled = "muse_task_board_enabled"
+    private static let keyMergedPoolEnabled = "muse_merged_pool_enabled"
+    private static let keyPluginsEnabled = "muse_plugins_enabled"
+    private static let keyBackgroundEvictEnabled = "muse_background_evict_enabled"
 
     let store: AccountsStore
     let webPool: WebViewPoolManager
@@ -39,6 +42,9 @@ final class LauncherViewModel: ObservableObject {
     @Published var keepScreenAwake: Bool
     @Published var autoApproveLevel: AutoApproveLevel
     @Published var taskBoardEnabled: Bool
+    @Published var mergedPoolEnabled: Bool
+    @Published var pluginsEnabled: Bool
+    @Published var backgroundEvictEnabled: Bool
     @Published var taskSnapshot: TaskBoardStore.Snapshot = TaskBoardStore.Snapshot(tasks: [], runningCount: 0, needsReviewCount: 0, completedCount: 0)
     @Published var mergedPools: [MergedPoolStore.MergedAccountPool] = []
     @Published var pendingBalanceApprovalPool: MergedPoolStore.MergedAccountPool?
@@ -104,6 +110,11 @@ final class LauncherViewModel: ObservableObject {
         self.keepScreenAwake = defaults.bool(forKey: Self.keyKeepAwake)
         self.autoApproveLevel = AutoApproveLevel.clamped(defaults.integer(forKey: Self.keyAutoApprove))
         self.taskBoardEnabled = defaults.bool(forKey: Self.keyTaskBoardEnabled)
+        // Lightweight defaults: merged workgroups / plugins off unless user enables.
+        self.mergedPoolEnabled = defaults.bool(forKey: Self.keyMergedPoolEnabled)
+        self.pluginsEnabled = defaults.bool(forKey: Self.keyPluginsEnabled)
+        self.backgroundEvictEnabled = defaults.object(forKey: Self.keyBackgroundEvictEnabled) == nil
+            ? true : defaults.bool(forKey: Self.keyBackgroundEvictEnabled)
 
         self.webPool.delegate = self
         self.webPool.protectedAccountIdsProvider = { [weak self] in
@@ -112,6 +123,8 @@ final class LauncherViewModel: ObservableObject {
         self.webPool.setDarkMode(isDarkMode)
         self.webPool.setAutoApproveLevel(autoApproveLevel)
         self.webPool.setTaskBoardEnabled(taskBoardEnabled)
+        self.webPool.mergedPoolEnabled = mergedPoolEnabled
+        self.webPool.backgroundEvictEnabled = backgroundEvictEnabled
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
 
         syncFromStore()
@@ -119,6 +132,7 @@ final class LauncherViewModel: ObservableObject {
         if let first = activeAccount ?? accounts.first {
             selectAccount(id: first.id)
         }
+        preloadWarmAccounts()
         refreshHomeQuickActions()
         cleanupStaleTempDownloads()
     }
@@ -227,6 +241,36 @@ final class LauncherViewModel: ObservableObject {
         if !enabled {
             taskBoard.clearAll()
             taskSnapshot = taskBoard.snapshot()
+        }
+    }
+
+    func setMergedPoolEnabled(_ enabled: Bool) {
+        mergedPoolEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.keyMergedPoolEnabled)
+        webPool.mergedPoolEnabled = enabled
+    }
+
+    func setPluginsEnabled(_ enabled: Bool) {
+        pluginsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.keyPluginsEnabled)
+    }
+
+    func setBackgroundEvictEnabled(_ enabled: Bool) {
+        backgroundEvictEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.keyBackgroundEvictEnabled)
+        webPool.backgroundEvictEnabled = enabled
+        if !enabled { webPool.cancelBackgroundEviction() }
+    }
+
+    /// Preload up to 3 accounts (staggered) so switching is instant.
+    func preloadWarmAccounts() {
+        let warm = Array(accounts.prefix(3)).filter { $0.id != activeAccountId }
+        for (i, acct) in warm.enumerated() {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(i + 1) * 800_000_000)
+                guard let self else { return }
+                _ = self.webPool.webView(for: acct)
+            }
         }
     }
 

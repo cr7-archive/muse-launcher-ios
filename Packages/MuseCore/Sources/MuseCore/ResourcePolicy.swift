@@ -8,8 +8,8 @@ public enum ResourcePolicy {
     /// Throttle interval for cookie-based login detection (seconds).
     public static let loggedProbeThrottleSeconds: TimeInterval = 2.0
 
-    /// Background delayed eviction wait before releasing inactive WebViews (3 minutes).
-    public static let backgroundEvictDelaySeconds: TimeInterval = 180.0
+    /// Background delayed eviction wait before releasing inactive WebViews (30 minutes).
+    public static let backgroundEvictDelaySeconds: TimeInterval = 1800.0
 
     /// Max retention age for temporary upload/download cache files (1 hour).
     public static let tempCacheMaxAgeSeconds: TimeInterval = 3600.0
@@ -18,9 +18,8 @@ public enum ResourcePolicy {
     /// - `< 6 GB` (e.g. iPhone SE / 12 / 13 / 14): 2 WebViews (active + 1 warm)
     /// - `>= 6 GB` (e.g. iPhone 14 Pro / 15 / 16 / iPad): 3 WebViews (active + 2 warm)
     public static func recommendedWebViewCapacity(totalMemBytes: UInt64) -> Int {
-        if totalMemBytes < 6 * gb {
-            return 2
-        }
+        // Keep all 3 accounts warm for instant switching (user has 3 accounts).
+        _ = totalMemBytes
         return 3
     }
 

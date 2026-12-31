@@ -540,11 +540,15 @@ struct MainView: View {
             // Bottom Extended Tools, Global Settings & Footnote
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    drawerToolPill(icon: "link", title: l10n.mergedPoolsTitle) {
-                        vm.isMergedPoolSheetPresented = true
+                    if vm.mergedPoolEnabled {
+                        drawerToolPill(icon: "link", title: l10n.mergedPoolsTitle) {
+                            vm.isMergedPoolSheetPresented = true
+                        }
                     }
-                    drawerToolPill(icon: "puzzlepiece.extension", title: l10n.pluginsTitle) {
-                        vm.isPluginsSheetPresented = true
+                    if vm.pluginsEnabled {
+                        drawerToolPill(icon: "puzzlepiece.extension", title: l10n.pluginsTitle) {
+                            vm.isPluginsSheetPresented = true
+                        }
                     }
                     drawerToolPill(icon: "folder.badge.person.crop", title: l10n.sharedSpaceTitle) {
                         vm.isSharedSpaceSheetPresented = true

@@ -70,6 +70,8 @@ final class WebViewPoolManager: NSObject {
     private var isDarkMode: Bool = true
     private var autoApproveLevel: AutoApproveLevel = .off
     private var taskBoardEnabled: Bool = false
+    var mergedPoolEnabled: Bool = false
+    var backgroundEvictEnabled: Bool = true
 
     init(secretStore: SecretStoring? = nil) {
         let capacity = ResourcePolicy.recommendedWebViewCapacity(totalMemBytes: ProcessInfo.processInfo.physicalMemory)
@@ -250,6 +252,7 @@ final class WebViewPoolManager: NSObject {
 
     func scheduleBackgroundEviction(keeping activeAccountId: Int64?) {
         cancelBackgroundEviction()
+        guard backgroundEvictEnabled else { return }
         backgroundEvictTask = Task { [weak self] in
             let delayNs = UInt64(ResourcePolicy.backgroundEvictDelaySeconds * 1_000_000_000)
             try? await Task.sleep(nanoseconds: delayNs)
@@ -299,11 +302,13 @@ final class WebViewPoolManager: NSObject {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false
         ))
-        ucc.addUserScript(WKUserScript(
-            source: MergedPoolBridgeHelper.buildEarlyNetworkSpyScript(),
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        ))
+        if mergedPoolEnabled {
+            ucc.addUserScript(WKUserScript(
+                source: MergedPoolBridgeHelper.buildEarlyNetworkSpyScript(),
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
         let weakBridge = WeakScriptMessageHandler(delegate: self)
         ucc.add(weakBridge, name: Self.downloadBridgeName)
         ucc.add(weakBridge, name: TaskProbeHelper.messageHandlerName)
@@ -371,7 +376,7 @@ final class WebViewPoolManager: NSObject {
             await self.hydrateCookiesAndSyncTheme(in: session.dataStore, accountId: accountId, dark: targetDark)
             guard self.registry.peek(accountId) === session else { return }
             var req = URLRequest(url: initialURL)
-            req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.cachePolicy = .useProtocolCachePolicy
             session.webView.load(req)
         }
         return session

@@ -52,6 +52,18 @@ struct GlobalSettingsSheet: View {
                         get: { vm.taskBoardEnabled },
                         set: { vm.setTaskBoardEnabled($0) }
                     ))
+                    Toggle(l10n.zh ? "合并工作组" : "Merged Workgroups", isOn: Binding(
+                        get: { vm.mergedPoolEnabled },
+                        set: { vm.setMergedPoolEnabled($0) }
+                    ))
+                    Toggle(l10n.zh ? "扩展插件" : "Plugins", isOn: Binding(
+                        get: { vm.pluginsEnabled },
+                        set: { vm.setPluginsEnabled($0) }
+                    ))
+                    Toggle(l10n.zh ? "后台30分钟回收非当前账号" : "Evict inactive after 30 min in background", isOn: Binding(
+                        get: { vm.backgroundEvictEnabled },
+                        set: { vm.setBackgroundEvictEnabled($0) }
+                    ))
                 }
 
                 Section(l10n.autoApproveSection) {
